@@ -4,6 +4,7 @@
     python -m fin.cli add-user naam@klant.be --klant praevisio [--rol klant|admin] [--password-stdin]
     python -m fin.cli sync praevisio          # one client, login from the secrets file
     python -m fin.cli sync-all                # every client in the secrets file (nightly timer)
+    python -m fin.cli import-db praevisio <file>  # client database synced on the PC (tools/pc_sync.py)
     python -m fin.cli opties praevisio 618_personeel   # client-specific account mapping (no options = standard)
     python -m fin.cli make-demo               # fictitious client 'demo' for previews
     python -m fin.cli 2fa-uit naam@klant.be   # lost phone: set up two-step login again at next login
@@ -111,6 +112,18 @@ def cmd_sync_all(a):
     sys.exit(0 if all(results) else 1)  # a failure shows in journalctl, the dashboard and /health
 
 
+def cmd_import_db(a):
+    with connect() as conn:
+        k = _klant(conn, a.slug)
+    try:
+        summary = sync.install_copy(a.file, config.client_db(a.slug))
+    except (ValueError, sqlite3.DatabaseError) as e:
+        sys.exit(f"{a.slug}: niet ingelezen: {e}")
+    with connect() as conn:
+        log(conn, k["id"], "pc", "gegevens ingelezen", summary)
+    print(f"{a.slug}: ingelezen, {summary}")
+
+
 def cmd_opties(a):
     bad = [o for o in a.opties if o not in kpi.OPTIONAL_OVERRIDES]
     if bad:
@@ -171,6 +184,7 @@ def main() -> None:
     s.set_defaults(fn=cmd_add_user)
     s = sub.add_parser("sync"); s.add_argument("slug"); s.set_defaults(fn=cmd_sync)
     s = sub.add_parser("sync-all"); s.set_defaults(fn=cmd_sync_all)
+    s = sub.add_parser("import-db"); s.add_argument("slug"); s.add_argument("file"); s.set_defaults(fn=cmd_import_db)
     s = sub.add_parser("opties"); s.add_argument("slug"); s.add_argument("opties", nargs="*"); s.set_defaults(fn=cmd_opties)
     s = sub.add_parser("make-demo"); s.set_defaults(fn=cmd_make_demo)
     s = sub.add_parser("2fa-uit"); s.add_argument("email"); s.set_defaults(fn=cmd_2fa_uit)

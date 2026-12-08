@@ -46,6 +46,7 @@ python -m fin.cli sync praevisio          # ongeveer 25 seconden
 | `add-user <email> --klant <slug>` / `--rol admin` | Gebruiker aanmaken of wachtwoord wijzigen (`--password-stdin` kan) |
 | `sync <slug>` | Synchroniseren met Exact Online via Invantive (login uit het secrets-bestand) |
 | `sync-all` | Alle klanten met een login (gebruikt door de nachtelijke timer) |
+| `import-db <slug> <bestand>` | Klantdatabase van de pc inlezen (na controle), gebruikt door `tools/pc_sync.py` |
 | `opties <slug> [618_personeel]` | Rekeningindeling per klant; zonder opties = standaard MAR. Kan ook via Alle klanten |
 | `make-demo` | Fictieve klant `demo` opnieuw opbouwen |
 | `2fa-uit <email>` | Telefoon kwijt: tweestapsverificatie opnieuw laten instellen |
@@ -99,10 +100,35 @@ python tests/test_app.py        # aanmelden, tweestap, scheiding tussen klanten
 ```
 Zet nooit echte cijfers van een klant in de tests.
 
-## Server (nog niet geïnstalleerd)
-`deploy/` bevat een installatiescript, systemd-diensten (web op poort 8810, sync om 04:45, backup om 03:40) en een
-nginx-site, los van AmbuMetric (eigen gebruiker `fin`, `/opt/fin`, `/var/lib/fin`, `/etc/fin`). Welke server
-(de huidige of een in de EU) en welk subdomein: nog te beslissen.
+## Server
+`fin.praevisio.be`, voorlopig op de AmbuMetric-server (VS). `deploy/` bevat een installatiescript, systemd-diensten
+(web op poort 8810, sync om 04:45, backup om 03:40) en een nginx-site, los van AmbuMetric (eigen gebruiker `fin`,
+`/opt/fin`, `/var/lib/fin`, `/etc/fin`). Het script installeert enkel ontbrekende pakketten, zodat de nginx van
+AmbuMetric niet herstart.
+
+Bijwerken vanaf de pc:
+```bash
+git archive --format=tar.gz -o fin.tar.gz HEAD && scp fin.tar.gz vps:/root/
+ssh vps 'rm -rf /root/fin-release && mkdir /root/fin-release && tar -xzf /root/fin.tar.gz -C /root/fin-release && bash /root/fin-release/deploy/install.sh fin.praevisio.be'
+```
+Beheer op de server: `fin <commando>` (zie Commando's) · logs: `journalctl -u fin-web`.
+
+## Dagelijkse update via de pc (huidige werkwijze)
+Invantive weigert verbindingen vanaf de VS-server (HTTP 451, `itgenwed010`: buiten het servicegebied). Daarom
+synchroniseert deze pc, zoals bij AmbuMetric:
+
+- Windows-taak **Financieel dashboard sync** (Taakplanner): bij aanmelden (+5 min) en elke 2 uur, enkel met netwerk.
+- `tools/pc_sync.py` doet maximaal 1x per 12 uur echt werk: per klant Exact → lokale SQLite (ook het lokale
+  dashboard) → `scp` naar de server → `fin import-db` controleert het bestand en zet het in de plaats → kopie weg.
+  Ook na een mislukte sync gaat het bestand mee, zodat de server de fout toont en de vorige gegevens houdt.
+- Logins blijven op de pc: `.env` (`INVANTIVE_*`, voor de klant in `INVANTIVE_KLANT`, standaard `praevisio`) en/of
+  `secrets/invantive.json`. Op de server staat geen Invantive-login, en dan staat ook de server-timer uit.
+- Kopieert ook de nieuwste server-backup (gebruikers, klanten) naar `data/server-backups` (laatste 7).
+- Logboek: `data/logs/pc_sync.log`. Nu meteen: `python tools/pc_sync.py --force`.
+- Staat de pc een weekend uit, dan meldt het dashboard na 25 uur dat de gegevens verouderd zijn.
+
+Naar een server in de EU: login in `/etc/fin/invantive.json` daar, `install.sh` opnieuw (zet de timer aan),
+Windows-taak verwijderen.
 
 ## Herkomst
 `fin/totp.py`, `fin/qr.py` en `web/style.css` zijn kopieën uit AmbuMetric (commit 5a7f07c); `web/app.js`, het

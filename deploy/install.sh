@@ -57,7 +57,14 @@ fi
 ln -sf /etc/nginx/sites-available/fin /etc/nginx/sites-enabled/fin
 nginx -t
 systemctl daemon-reload
-systemctl enable --now fin-web fin-sync.timer fin-backup.timer
+systemctl enable --now fin-web fin-backup.timer
+# Sync on the server only when it holds Invantive logins. Without them (US server: Invantive blocks it) the PC syncs
+# and pushes the data: tools/pc_sync.py.
+if python3 -c "import json,sys; sys.exit(0 if json.load(open('$ETC/invantive.json')) else 1)"; then
+  systemctl enable --now fin-sync.timer
+else
+  systemctl disable --now fin-sync.timer 2>/dev/null || true
+fi
 systemctl restart fin-web
 systemctl reload nginx
 ufw allow 'Nginx Full' >/dev/null
@@ -66,5 +73,6 @@ echo
 echo "Klaar. Volgende stappen:"
 echo "  1. HTTPS:      certbot --nginx -d $DOMEIN"
 echo "  2. Klant:      fin add-klant <slug> \"<naam>\""
-echo "  3. Invantive:  login per klant in $ETC/invantive.json, daarna: fin sync <slug>"
+echo "  3. Invantive:  login per klant in $ETC/invantive.json, daarna: fin sync <slug> (en install.sh opnieuw voor de timer)"
+echo "                of vanaf de pc: python tools/pc_sync.py --force (als Invantive deze server blokkeert)"
 echo "  4. Gebruiker:  fin add-user <email> --klant <slug>   (admin: --rol admin)"

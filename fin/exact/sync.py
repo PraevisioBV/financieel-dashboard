@@ -17,6 +17,7 @@ import base64
 import datetime as dt
 import json
 import os
+import shutil
 import sqlite3
 import sys
 import time
@@ -47,6 +48,8 @@ TABLES = {
 
 # Exact drops its authorisation after 30 days without use; Invantive then answers with this code.
 EXACT_AUTH_EXPIRED = "itgeneor559"
+# Invantive Bridge Online refuses requests from outside its service area (e.g. a US server): HTTP 451.
+GEO_BLOCKED = "itgenwed010"
 
 
 class ODataClient:
@@ -160,7 +163,41 @@ def explain(error: str) -> str:
                 "> Refresh Authorization, daarna aanmelden bij Exact. | " + error)
     if "HTTP 401" in error:
         return "Invantive weigert de login (gebruiker of wachtwoord). | " + error
+    if GEO_BLOCKED in error:
+        return ("Invantive levert niet in dit land (IP-adres buiten het servicegebied): synchroniseer vanaf de pc "
+                "(tools/pc_sync.py) of een server in de EU. | " + error)
     return error
+
+
+REQUIRED_TABLES = {"divisions", "gl_accounts", "relations", "transaction_lines", "open_items", "sync_log"}
+
+
+def install_copy(src: str | Path, dst: str | Path) -> str:
+    """Replace a client database with a copy synced elsewhere (the PC), after checking it.
+
+    The copy is checked first (SQLite integrity, all tables present, at least one sync logged) and then swapped in
+    atomically: a request that is reading the old file keeps reading it, the next one opens the new one.
+    Returns a summary of the last sync in the copy.
+    """
+    src, dst = Path(src), Path(dst)
+    con = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
+    try:
+        if con.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise ValueError("bestand is beschadigd (integriteitscontrole)")
+        tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        if REQUIRED_TABLES - tables:
+            raise ValueError("geen klantdatabase: ontbrekende tabellen " + ", ".join(sorted(REQUIRED_TABLES - tables)))
+        last = con.execute("SELECT finished_at, status FROM sync_log ORDER BY rowid DESC LIMIT 1").fetchone()
+        if not last:
+            raise ValueError("geen synchronisatie in het bestand")
+        lines = con.execute("SELECT COUNT(*) FROM transaction_lines").fetchone()[0]
+    finally:
+        con.close()
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_name(dst.name + ".nieuw")
+    shutil.copyfile(src, tmp)
+    os.replace(tmp, dst)
+    return f"laatste synchronisatie {last[0]} ({last[1]}), {lines} boekingslijnen"
 
 
 def run(db_path: str, url: str, user: str, password: str, client: ODataClient | None = None) -> tuple[bool, str]:

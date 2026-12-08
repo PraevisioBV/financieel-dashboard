@@ -242,6 +242,32 @@ def test_sync_status_fresh_and_stale():
     con.close()
 
 
+def test_copy_from_the_pc_is_checked_before_it_replaces_the_client_database():
+    d = tempfile.mkdtemp()
+    live, synced, other = (os.path.join(d, n) for n in ("live.sqlite", "pc.sqlite", "other.sqlite"))
+    sync.run(live, "", "", "", client=_FakeClient(copy.deepcopy(fixture_raw())))
+    raw = fixture_raw()
+    raw["transaction_lines"].append(line(1, 1, 2026, 2, "g700", -100.0))
+    sync.run(synced, "", "", "", client=_FakeClient(raw))
+    assert "10 boekingslijnen" in sync.install_copy(synced, live)
+    assert kpi.payload(live, 2026, 2)["ytd"]["revenue"] == 1600.0
+    con = sqlite3.connect(other)
+    con.execute("CREATE TABLE x (a)")
+    con.close()
+    for bad in (other, __file__):                         # not a client database / not SQLite at all
+        try:
+            sync.install_copy(bad, live)
+            raise AssertionError("accepted " + bad)
+        except (ValueError, sqlite3.DatabaseError):
+            pass
+    assert kpi.payload(live, 2026, 2)["ytd"]["revenue"] == 1600.0    # untouched by the refused copies
+    assert not os.path.exists(live + ".nieuw")
+
+
+def test_geo_block_is_explained():
+    assert sync.explain("HTTP 451 ... itgenwed010 ...").startswith("Invantive levert niet in dit land")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
