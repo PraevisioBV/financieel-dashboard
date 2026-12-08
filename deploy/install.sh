@@ -9,8 +9,15 @@ DATA=/var/lib/fin
 ETC=/etc/fin
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 
-apt-get update -qq
-DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv python3-pip nginx certbot python3-certbot-nginx rsync sqlite3 >/dev/null
+# Only what is missing: never upgrade (and so restart) an nginx that other sites on this server use.
+MISSING=""
+for p in python3-venv python3-pip nginx certbot python3-certbot-nginx rsync sqlite3; do
+  dpkg -s "$p" >/dev/null 2>&1 || MISSING="$MISSING $p"
+done
+if [ -n "$MISSING" ]; then
+  apt-get update -qq
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-upgrade $MISSING >/dev/null
+fi
 
 id fin >/dev/null 2>&1 || useradd --system --home "$DATA" --shell /usr/sbin/nologin fin
 install -d -o fin -g fin -m 750 "$DATA"
