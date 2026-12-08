@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install / update the financial dashboard on Ubuntu 24.04. Run as root from the project directory:
-#   sudo bash deploy/install.sh financieel.example.be
+#   sudo bash deploy/install.sh fin.praevisio.be
 # Separate from AmbuMetric: own user (fin), folders (/opt/fin, /var/lib/fin, /etc/fin), port 8810 and nginx site.
 set -euo pipefail
 DOMEIN="${1:?gebruik: install.sh <domein>}"
