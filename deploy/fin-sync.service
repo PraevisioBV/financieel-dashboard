@@ -1,0 +1,19 @@
+[Unit]
+Description=Financieel dashboard - nachtelijke synchronisatie met Exact Online (Invantive)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=fin
+Group=fin
+WorkingDirectory=/opt/fin
+EnvironmentFile=/etc/fin/fin.env
+ExecStart=/opt/fin/.venv/bin/python -m fin.cli sync-all
+TimeoutStartSec=30min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/fin
+MemoryMax=300M

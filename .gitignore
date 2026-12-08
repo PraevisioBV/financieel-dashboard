@@ -1,0 +1,18 @@
+# secrets & data - never commit
+.env
+secrets/
+data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+
+__pycache__/
+*.pyc
+.venv/
+
+# backups, packages, logs, screenshots
+*.gz
+*.tgz
+*.log
+previews/

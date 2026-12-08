@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Financieel dashboard · Aanmelden</title>
+  <link rel="stylesheet" href="/static/style.css?v=1">
+  <link rel="stylesheet" href="/static/fin.css?v=1">
+</head>
+<body>
+  <div class="login-wrap">
+    <form class="login" id="code-form" method="post" action="/login/code" autocomplete="off" hidden>
+      <div class="brand">
+        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg></div>
+        <div><b style="color:var(--ink)">Financieel dashboard</b><small>by Praevisio</small></div>
+      </div>
+      <h1>Code uit je app</h1>
+      <p>Open je authenticator-app en typ de code van 6 cijfers die bij Praevisio Financieel staat.</p>
+      <div id="code-err" class="err" hidden></div>
+      <label for="code">Code</label>
+      <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" required autocomplete="one-time-code">
+      <button class="btn primary" type="submit">Bevestigen</button>
+      <p class="login-demo">Telefoon kwijt? Vraag Praevisio om de tweestapsverificatie opnieuw in te stellen.<br><a href="/login">Opnieuw beginnen</a></p>
+    </form>
+    <form class="login" id="pw-form" method="post" action="/login" autocomplete="on">
+      <div class="brand">
+        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg></div>
+        <div><b style="color:var(--ink)">Financieel dashboard</b><small>by Praevisio</small></div>
+      </div>
+      <h1>Aanmelden</h1>
+      <p>Omzet, kosten, cash en openstaande posten uit je boekhouding in Exact Online.</p>
+      <div id="err" class="err" hidden></div>
+      <label for="email">E-mailadres</label>
+      <input id="email" name="email" type="email" required autofocus autocomplete="username">
+      <label for="password">Wachtwoord</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password">
+      <button class="btn primary" type="submit">Aanmelden</button>
+      <p class="login-demo">Wachtwoord vergeten? Neem contact op met Praevisio (info@praevisio.be).</p>
+    </form>
+  </div>
+  <script src="/static/login.js?v=1"></script>
+</body>
+</html>

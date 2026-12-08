@@ -1,0 +1,20 @@
+[Unit]
+Description=Financieel dashboard (Praevisio) - web app
+After=network.target
+
+[Service]
+User=fin
+Group=fin
+WorkingDirectory=/opt/fin
+EnvironmentFile=/etc/fin/fin.env
+ExecStart=/opt/fin/.venv/bin/uvicorn fin.app:app --host 127.0.0.1 --port 8810 --proxy-headers --workers 1
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/fin
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target

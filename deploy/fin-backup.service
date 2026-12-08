@@ -1,0 +1,16 @@
+[Unit]
+Description=Financieel dashboard - dagelijkse backup van de app-database
+
+[Service]
+Type=oneshot
+User=fin
+Group=fin
+WorkingDirectory=/opt/fin
+EnvironmentFile=/etc/fin/fin.env
+ExecStart=/opt/fin/.venv/bin/python -m fin.cli backup
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/fin

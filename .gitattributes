@@ -1,0 +1,3 @@
+# Always LF: the files are deployed to Linux (bash scripts, systemd units)
+* text=auto eol=lf
+*.png binary

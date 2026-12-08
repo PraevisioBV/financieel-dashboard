@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Financieel dashboard</title>
+  <link rel="stylesheet" href="/static/style.css?v=1">
+  <link rel="stylesheet" href="/static/fin.css?v=1">
+</head>
+<body>
+  <div id="loading" class="loading" hidden></div>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">
+        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg></div>
+        <div><b>Financieel dashboard</b><small>by Praevisio</small></div>
+      </div>
+      <div class="bron">Exact Online via Invantive</div>
+      <nav class="nav" id="nav"></nav>
+      <div class="side-foot">
+        <div id="user"></div>
+        <a href="#account" class="linkbtn">Mijn account</a>
+        <form method="post" action="/logout"><button class="linkbtn" type="submit">Afmelden</button></form>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <div class="title"><h1 id="klantnaam">…</h1><small id="bronregel"></small></div>
+        <div class="filters">
+          <select id="f-klant" aria-label="Klant" hidden></select>
+          <select id="f-bedrijf" aria-label="Bedrijf" hidden></select>
+          <select id="f-jaar" aria-label="Boekjaar" hidden></select>
+          <select id="f-tot" aria-label="Tot en met" hidden></select>
+          <button class="btn primary" id="rapport" type="button" hidden title="Alle cijfers van deze periode als PDF-rapport">PDF-rapport</button>
+        </div>
+      </header>
+      <div class="melding" id="melding" hidden></div>
+      <main class="content" id="content"></main>
+    </div>
+  </div>
+  <script src="/static/vendor/echarts.min.js"></script>
+  <script src="/static/app.js?v=1"></script>
+</body>
+</html>
